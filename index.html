@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중심극한정리 (CLT) 시뮬레이터</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://d3js.org/d3-random.v3.min.js"></script>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            text-align: center;
+            padding: 30px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .controls {
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        select, button {
+            padding: 10px 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            outline: none;
+            cursor: pointer;
+        }
+        button {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #3367d6;
+        }
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            background: #fff;
+            padding: 5px 15px;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+        }
+        input[type="color"] {
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            border: none;
+            cursor: pointer;
+            background: transparent;
+        }
+        #plot {
+            width: 100%;
+            height: 500px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>중심극한정리 (Central Limit Theorem) 시뮬레이터</h2>
+    
+    <div class="controls">
+        <select id="dist_type" onchange="runSimulation()">
+            <option value="uniform">모집단: 균등분포 Uniform(0,1)</option>
+            <option value="poisson">모집단: 포아송분포 Poisson(λ=3)</option>
+            <option value="exponential">모집단: 지수분포 Exponential(λ=1)</option>
+        </select>
+        
+        <select id="n_size" onchange="runSimulation()">
+            <option value="1">모집단 형태 보기 (n=1)</option>
+            <option value="10" selected>표본 크기 n=10</option>
+            <option value="30">표본 크기 n=30</option>
+        </select>
+        
+        <div class="color-picker-wrapper">
+            <label for="graph_color">색상:</label>
+            <input type="color" id="graph_color" value="#4285f4" oninput="updateColorOnly()">
+        </div>
+        
+        <button onclick="runSimulation()">시뮬레이션 실행 (B=1000)</button>
+    </div>
+
+    <div id="plot"></div>
+</div>
+
+<script>
+    const getUniform = d3.randomUniform(0, 1);
+    const getPoisson = d3.randomPoisson(3);
+    const getExponential = d3.randomExponential(1);
+
+    function runSimulation() {
+        const distType = document.getElementById('dist_type').value;
+        const n = parseInt(document.getElementById('n_size').value);
+        const graphColor = document.getElementById('graph_color').value;
+        const B = 1000;
+        let sampleMeans = [];
+
+        for(let i = 0; i < B; i++) {
+            let sum = 0;
+            for(let j = 0; j < n; j++) {
+                if(distType === 'uniform') sum += getUniform();
+                else if(distType === 'poisson') sum += getPoisson();
+                else if(distType === 'exponential') sum += getExponential();
+            }
+            sampleMeans.push(sum / n);
+        }
+
+        let trace = {
+            x: sampleMeans,
+            type: 'histogram',
+            opacity: 0.8,
+            marker: { 
+                color: graphColor, 
+                line: { color: 'rgba(0, 0, 0, 0.2)', width: 1 } 
+            },
+            xbins: { size: distType === 'poisson' && n === 1 ? 1 : null }
+        };
+
+        let layout = {
+            title: `<b>${distType.toUpperCase()}</b> 분포의 표본평균 (n=${n})`,
+            xaxis: { title: '표본평균 값' },
+            yaxis: { title: '빈도 (Frequency)' },
+            bargap: 0.05,
+            font: { family: 'Pretendard, sans-serif' }
+        };
+
+        Plotly.newPlot('plot', [trace], layout);
+    }
+
+    function updateColorOnly() {
+        const newColor = document.getElementById('graph_color').value;
+        Plotly.restyle('plot', { 'marker.color': newColor });
+    }
+
+    runSimulation();
+</script>
+
+</body>
+</html>
